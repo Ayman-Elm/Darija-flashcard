@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6f5c">
+  <title>Darija Flashcards</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Darija <span lang="ar" dir="rtl">الدارجة</span></h1>
+    <div class="controls">
+      <select id="category" aria-label="Category"></select>
+      <button id="direction" class="chip" type="button"></button>
+      <button id="lang" class="chip" type="button" aria-label="Translation language"></button>
+    </div>
+  </header>
+
+  <main>
+    <p id="progress" class="progress"></p>
+
+    <div class="card-wrap">
+      <button id="card" class="card" type="button" aria-label="Flip card">
+        <div class="face front"></div>
+        <div class="face back"></div>
+      </button>
+    </div>
+
+    <button id="play" class="play" type="button" hidden>▶ Play sound</button>
+
+    <nav class="nav">
+      <button id="prev" type="button" aria-label="Previous card">←</button>
+      <button id="shuffle" type="button">Shuffle</button>
+      <button id="next" type="button" aria-label="Next card">→</button>
+    </nav>
+
+    <p class="hint">Tap or press Space to flip · swipe or ← → to move · P to play</p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
