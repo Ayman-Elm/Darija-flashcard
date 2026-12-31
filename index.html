@@ -14,13 +14,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f2e);--ink:light-dark(#15163a,#f1f1ff);--mute:light-dark(#5a5c80,#a9abd6);--line:light-dark(#e3e4f2,#2a2c5e);--blue:light-dark(#3437c0,#2a2ca6);--blue2:light-dark(#eceeff,#1a1b4a);--sun:#f5a623;--clay:light-dark(#c44a28,#ef7a55);--card:light-dark(#ffffff,#181a45)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f2e);--ink:light-dark(#15163a,#f1f1ff);--mute:light-dark(#5a5c80,#a9abd6);--line:light-dark(#e3e4f2,#2a2c5e);--blue:light-dark(#3437c0,#2a2ca6);--blue2:light-dark(#eceeff,#1a1b4a);--sun:#f5a623;--clay:light-dark(#c44a28,#ef7a55);--card:light-dark(#ffffff,#181a45);--ok:light-dark(#1a7044,#6fdca6);--ok2:light-dark(#e2f5ea,#12392c);--bad2:light-dark(#fbe7e0,#3b1d1a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
+@supports(height:100dvh){body{height:100dvh}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Readex Pro",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
+button,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .ar{font-family:"Readex Pro","Noto Naskh Arabic","Geeza Pro",serif;direction:rtl;unicode-bidi:isolate}
 [hidden]{display:none!important}
@@ -35,29 +37,33 @@ button{cursor:pointer}
 .top h1 svg{flex:none}
 .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:500;white-space:nowrap}
 .chip b{color:var(--sun);font-weight:700}
+@media(max-width:374px){.top{gap:6px}.chip{padding:4px 9px;font-size:13px;gap:4px}.chip .xs{display:none}}
+@media(max-height:480px){.top{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}}
 </style>
 <header class="top">
   <h1><svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><g fill="#f5a623"><rect x="8" y="8" width="24" height="24" rx="2"/><rect x="8" y="8" width="24" height="24" rx="2" transform="rotate(45 20 20)"/></g><circle cx="20" cy="20" r="6" fill="#3437c0"/></svg>Darija</h1>
-  <span class="chip" title="Days in a row"><b id="streak">0</b> day streak</span>
+  <span class="chip" title="Days in a row"><b id="streak">0</b> <span><span class="xs">day </span>streak</span></span>
   <span class="chip" title="Cards waiting today"><b id="dueChip">0</b> to study</span>
 </header>
 
 <style>
-main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.view{min-height:100%}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.view{flex:1 0 auto;width:100%}
+#v-learn,#v-learn .stage,#v-learn .stage>.wrap,#study,.cardBox{display:flex;flex-direction:column}
+#v-learn .stage,#v-learn .stage>.wrap,#study,.cardBox{flex:1 0 auto;width:100%}
 .zell{background-color:var(--blue);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1.5'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='5'/%3E%3Cpath d='M0 0l8 8M56 0l-8 8M0 56l8-8M56 56l-8-8'/%3E%3C/g%3E%3C/svg%3E")}
-.learnTop{padding:14px 16px 120px}
+.learnTop{padding:12px 16px 116px}
 .wrap{max-width:620px;margin:0 auto}
 .decks{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .decks::-webkit-scrollbar{display:none}
-.decks button{flex:none;border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:rgba(255,255,255,.14);color:#fff;font-size:15px}
+.decks button{flex:none;border:0;border-radius:999px;padding:8px 14px;min-height:44px;background:rgba(255,255,255,.14);color:#fff;font-size:15px}
 .decks button[aria-pressed=true]{background:#fff;color:#2a2c9a;font-weight:600}
-.row2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:#fff;flex-wrap:wrap}
-.seg{display:inline-flex;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
-.seg button{border:0;background:none;color:#fff;border-radius:9px;padding:6px 12px;min-height:38px;font-size:14px}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:#fff}
+.seg{display:flex;margin-top:8px;max-width:360px;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;color:#fff;border-radius:9px;padding:6px 8px;min-height:40px;font-size:14px}
 .seg button[aria-pressed=true]{background:#fff;color:#2a2c9a;font-weight:600}
-.left{font-size:14px;opacity:.92}
-.bar{height:6px;background:rgba(255,255,255,.2);border-radius:9px;margin-top:10px;overflow:hidden}
+.left{font-size:14px;opacity:.92;flex:none}
+.bar{height:6px;background:rgba(255,255,255,.2);border-radius:9px;flex:1;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--sun);width:0;transition:width .3s}
 </style>
 <main id="main">
@@ -65,24 +71,28 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
   <div class="zell learnTop">
     <div class="wrap">
       <div class="decks" id="decks" role="group" aria-label="Deck"></div>
+      <div class="seg" role="group" aria-label="Direction">
+        <button id="m-de" aria-pressed="true">Darija → English</button>
+        <button id="m-ed" aria-pressed="false">English → Darija</button>
+      </div>
       <div class="row2">
-        <div class="seg" role="group" aria-label="Direction">
-          <button id="m-de" aria-pressed="true">Darija → English</button>
-          <button id="m-ed" aria-pressed="false">English → Darija</button>
-        </div>
+        <div class="bar"><i id="barI"></i></div>
         <span class="left" id="left"></span>
       </div>
-      <div class="bar"><i id="barI"></i></div>
     </div>
   </div>
 
 <style>
-.stage{padding:0 16px 24px;margin-top:-104px}
-.cardBox{perspective:1400px}
-.card{position:relative;height:clamp(300px,52vh,420px);transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1);cursor:pointer;border-radius:22px}
+.stage{padding:0 16px 12px;margin-top:-104px}
+.cardBox{perspective:1400px;position:relative}
+.cardBox.back0{transition:transform .2s}
+.card{position:relative;flex:1 0 auto;min-height:270px;max-height:540px;touch-action:pan-y;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1);cursor:pointer;border-radius:22px}
 .card.flip{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border-radius:22px;box-shadow:0 1px 0 var(--line),0 18px 40px -18px rgba(20,22,90,.45);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px 20px;gap:6px}
 .back{transform:rotateY(180deg)}
+.swipe{position:absolute;z-index:2;top:44px;left:50%;transform:translateX(-50%);border-radius:12px;padding:6px 16px;font-size:18px;font-weight:700;pointer-events:none}
+.swipe.no{background:var(--clay);color:light-dark(#fff,#1b1c4a)}
+.swipe.yes{background:var(--blue);color:#fff}
 .cat{position:absolute;top:16px;left:18px;font-size:13px;color:var(--mute)}
 .lvl{position:absolute;top:18px;right:18px;display:flex;gap:4px}
 .lvl i{width:8px;height:8px;border-radius:50%;background:var(--line)}
@@ -101,16 +111,20 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .ghost{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
 .ghost.rec{border-color:var(--clay);color:var(--clay)}
 .ghost.rec.on{background:var(--clay);color:#fff;animation:pulse 1s infinite}
-.actions{margin-top:16px}
+.actions{margin-top:14px}
+.actions .showBtn{min-height:64px}
 .showBtn{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--blue);color:#fff;font-size:18px;font-weight:600}
 .grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .grades button{min-height:64px;border-radius:16px;border:0;font-size:17px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
-.grades small{font-size:13px;font-weight:400;opacity:.85}
+.grades small{font-size:12px;font-weight:400;opacity:.85}
 #g1{background:light-dark(#fbe7e0,#3b1d1a);color:var(--clay)}
 #g2{background:var(--blue);color:#fff}
 #g3{background:var(--sun);color:#1b1c4a}
 .keys{font-size:13px;color:var(--mute);text-align:center;margin-top:12px}
-@media (hover:none){.keys{display:none}}
+.swHint{display:none;font-size:13px;color:var(--mute);text-align:center;margin:8px 0 0}
+.swHint.off{visibility:hidden}
+@media (hover:none){.keys{display:none}.swHint{display:block}}
+@media(max-height:600px){.swHint{display:none}.learnTop{padding-top:8px}.card{min-height:230px}.face{padding:32px 14px 8px;gap:2px;overflow-y:auto;justify-content:safe center}.lat{font-size:27px}.arw{font-size:25px}.en{font-size:24px}.small{margin-top:4px}.small .ghost{min-height:36px;padding:4px 14px}.play{width:52px;height:52px;margin-top:6px}.actions{margin-top:10px}.actions .showBtn,.grades button{min-height:56px}}
 .done{text-align:center;padding:40px 20px}
 .done h2{font-size:32px;line-height:1.05;margin:0 0 8px}
 .done p{color:var(--mute);margin:0 auto 18px;max-width:40ch}
@@ -124,6 +138,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
             <div class="face front" id="front"></div>
             <div class="face back" id="back"></div>
           </div>
+          <div class="swipe" id="swipe" aria-hidden="true" hidden></div>
         </div>
         <div class="actions">
           <button class="showBtn" id="showBtn">Show answer</button>
@@ -133,6 +148,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
             <button id="g3">Easy<small id="g3s"></small></button>
           </div>
         </div>
+        <p class="swHint off" id="swHint">Swipe left for Again, right for Good</p>
         <p class="keys">Keys: space flips · 1 2 3 grade · P plays sound</p>
       </div>
       <div class="done" id="done" hidden>
@@ -149,7 +165,9 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .view h2{font-size:32px;line-height:1.05;margin:4px 0 14px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .tools input,.tools select{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px}
-.tools input{flex:1 1 220px}
+.tools input{flex:1 1 150px}
+.tools select{flex:0 1 128px}
+#v-words .tools{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:0 0 4px;flex-wrap:nowrap}
 .count{font-size:14px;color:var(--mute);margin:0 0 8px}
 .list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -173,13 +191,50 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
   <div class="wrap">
     <h2>Words</h2>
     <div class="tools">
-      <input id="q" type="search" placeholder="Search Darija, Arabic or English" aria-label="Search words" autocomplete="off">
+      <input id="q" type="search" placeholder="Search words" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Search words" autocomplete="off">
       <select id="wcat" aria-label="Deck"></select>
     </div>
     <p class="count" id="wcount"></p>
     <ul class="list" id="wlist"></ul>
   </div>
 </section>
+
+<style>
+#v-quiz .wrap{width:100%}
+#v-quiz.run{display:flex;flex-direction:column;padding:8px 16px 0}
+#v-quiz.run .wrap,#v-quiz.run #quiz{flex:1 0 auto;display:flex;flex-direction:column}
+.qf{border:0;padding:0;margin:0 0 18px}
+.qf legend,.qf>label{display:block;font-weight:600;padding:0;margin-bottom:8px}
+.qf select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px}
+.qo{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.qo button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 8px;font-size:15px;line-height:1.2}
+.qo button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.showBtn:disabled{opacity:.45;cursor:default}
+.qtop{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}
+.qtop .bar{background:var(--line)}
+.qask{flex:1 0 auto;min-height:150px;max-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:8px 4px;outline:none}
+.qopts{display:grid;gap:8px}
+.qopts button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);text-align:left;font-size:17px;font-weight:500;line-height:1.2}
+.qopts button>span:first-child{flex:1;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;overflow-wrap:anywhere}
+.qopts button:disabled{cursor:default;color:inherit}
+.qopts .ok{background:var(--ok2);border-color:var(--ok);color:var(--ok)!important}
+.qopts .no{background:var(--bad2);border-color:var(--clay);color:var(--clay)!important}
+.qopts .dim{opacity:.5}
+.qfb{min-height:42px;margin:8px 0;font-size:14px;line-height:1.35;text-align:center;display:grid;place-items:center}
+.qfoot{position:sticky;bottom:0;z-index:1;background:var(--bg);padding-bottom:8px}
+#qStart{position:sticky;bottom:8px}
+#qStart:disabled{position:static}
+.qnext{width:100%;min-height:56px;border-radius:16px;font-size:17px}
+.qnext.idk{border:1px solid var(--line);background:none;color:var(--mute)}
+.qscore{background:var(--blue);color:#fff;border-radius:22px;padding:24px;text-align:center;margin-bottom:16px}
+.qscore b{display:block;font-size:48px;line-height:1.1;color:var(--sun)}
+.qbtns{display:grid;gap:10px}
+.qbtns .ghost{justify-content:center;min-height:52px;border-radius:16px;font-size:17px}
+@media(max-height:700px){.qask{min-height:110px}.qask .play{width:48px;height:48px;margin-top:4px}.qopts{gap:6px}.qopts button{min-height:50px;padding:4px 12px}.qnext{min-height:50px}.qfb{margin:4px 0}}
+@media(max-height:600px){.qask{min-height:80px;flex-flow:row wrap;align-content:center;gap:2px 14px}.qopts button{min-height:44px;font-size:16px}.qnext{min-height:46px}.qfb{font-size:13px;min-height:36px}}
+@media(max-height:480px){.qask{flex-direction:row;gap:14px;min-height:56px}.qopts{grid-template-columns:1fr 1fr}.qfoot{display:flex;align-items:center;gap:12px}.qfoot>*{flex:1}}
+</style>
+<section class="view pad" id="v-quiz" hidden><div class="wrap"><div id="quiz"></div></div></section>
 
 <style>
 .big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px}
@@ -256,13 +311,15 @@ h3{font-size:19px;margin:22px 0 10px}
 </main>
 
 <style>
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{border:0;background:none;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--mute)}
 .tabs button[aria-current=page]{color:var(--blue);font-weight:600}
 :root[data-theme=dark] .tabs button[aria-current=page]{color:#aeb0ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tabs button[aria-current=page]{color:#aeb0ff}}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;max-width:min(92vw,420px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:9}
+@media(max-width:374px){.tabs button{font-size:12px}}
+@media(max-height:480px){.tabs button{flex-direction:row;min-height:44px;gap:6px}}
+.toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;max-width:min(92vw,420px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:9}
 .modal{position:fixed;inset:0;background:rgba(10,10,40,.55);display:grid;place-items:center;padding:16px;z-index:10}
 .modal div{background:var(--card);border-radius:18px;padding:22px;max-width:380px;width:100%}
 .modal h4{font-size:22px;margin:0 0 8px}
@@ -273,6 +330,7 @@ h3{font-size:19px;margin:22px 0 10px}
 </style>
 <nav class="tabs" aria-label="Sections">
   <button data-v="learn" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="16" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v14"/></svg>Learn</button>
+  <button data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 1.9M12 17v.01"/></svg>Quiz</button>
   <button data-v="words"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Words</button>
   <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progress</button>
   <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
@@ -828,7 +886,10 @@ function grade(g){
   if (g === 1) { const at = Math.min(queue.length, qi + 4); queue.splice(at, 0, id); sessionTotal++; }
   qi++; flipped = false;
   syncCard(id);
+  // swap cards without the flip animation, so the next answer never shows mid-turn
+  $('card').style.transition = 'none';
   renderLearn(true); renderHeader();
+  void $('card').offsetWidth; $('card').style.transition = '';
 }
 
 /* ---------- Rendering ---------- */
@@ -894,7 +955,7 @@ function renderLearn(autoplay){
   $('barI').style.width = sessionTotal ? (done / sessionTotal * 100) + '%' : '100%';
   if (left <= 0) {
     $('study').hidden = true; $('done').hidden = false;
-    $('left').textContent = 'Nothing left in this deck today';
+    $('left').textContent = 'All done today';
     const t = today(), reviewed = M.days[t]||0;
     const tom = addDays(t,1);
     const dueTom = W.filter(w => inDeck(w) && P[w.id] && P[w.id].b > 0 && P[w.id].due <= tom).length;
@@ -906,7 +967,7 @@ function renderLearn(autoplay){
   }
   $('study').hidden = false; $('done').hidden = true;
   $('left').textContent = `${left} card${left===1?'':'s'} left`;
-  $('showBtn').hidden = flipped; $('grades').hidden = !flipped;
+  $('showBtn').hidden = flipped; $('grades').hidden = !flipped; $('swHint').classList.toggle('off', !flipped);
   renderCard();
   if (autoplay && M.settings.auto && ui.mode === 'de' && ui.view === 'learn') speak(BY[queue[qi]], $('playF'));
 }
@@ -920,6 +981,100 @@ function renderWords(){
     return `<li><div><div class="wtop"><span class="wl">${esc(w.l)}</span><span class="wa ar" lang="ar">${esc(w.a)}</span></div><div class="we">${esc(w.e)}${w.n?' · '+esc(w.n):''}</div>${lvlDots(P[w.id]&&P[w.id].b,'dots')}</div>
     <div class="wbtn"><button class="ib p" data-play="${w.id}" aria-label="Play ${esc(w.l)}">${ICON_PLAY_S}</button>${micOff&&!r?'':`<button class="ib r${r?' has':''}" data-rec="${w.id}" aria-label="${r?'Re-record':'Record'} ${esc(w.l)}">${ICON_MIC}</button>`}${r?`<button class="ib" data-del="${w.id}" aria-label="Delete recording of ${esc(w.l)}">✕</button>`:''}</div></li>`;
   }).join('');
+}
+/* ---------- Quiz: multiple choice, separate from the review schedule ---------- */
+const QTYPES = [['de','Darija → English'],['ed','English → Darija'],['listen','Listening']];
+const QZ = Object.assign({deck:'all', scope:'all', type:'de', len:10}, lsGet('darija.v1.quiz') || {});
+if (QZ.deck !== 'all' && !DN[QZ.deck]) QZ.deck = 'all';
+let quiz = null;         // {type, items:[{id, opts, pick, show}], i}; pick is undefined until answered, null for "I don't know"
+const shuffled = a => { a = [...a]; for (let i=a.length-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const senses = w => w.e.toLowerCase().replace(/\(.*?\)/g,'').split('/').map(s => s.replace(/[?!…]/g,'').trim()).filter(Boolean);
+// two words clash when both could be a right answer to the same question
+const clash = (a,b) => a.l === b.l || a.a === b.a || senses(a).some(s => senses(b).includes(s));
+const quizPool = () => W.filter(w => (QZ.deck==='all' || w.c===QZ.deck) && (QZ.scope==='all' || (P[w.id] && P[w.id].b > 0)));
+function quizOptions(w){
+  const out = [w];
+  for (const x of [...shuffled(W.filter(x => x.c===w.c)), ...shuffled(W.filter(x => x.c!==w.c))]) {
+    if (out.length === 4) break;
+    if (!out.some(o => clash(o,x))) out.push(x);
+  }
+  return shuffled(out).map(x => x.id);
+}
+function startQuiz(ids, type){
+  quiz = {type, i:0, items: shuffled(ids).map(id => ({id, opts:quizOptions(BY[id])}))};
+  renderQuiz(true); $('main').scrollTop = 0;
+}
+function quizSound(){
+  const it = quiz && quiz.items[quiz.i]; if (it) speak(BY[it.id], $('qPlay'));
+}
+function answerQuiz(id){
+  const it = quiz && quiz.items[quiz.i];
+  if (!it || it.pick !== undefined) return;
+  it.pick = id;
+  renderQuiz(false);
+  $('qNext').focus({preventScroll:true});
+  if (M.settings.auto && quiz.type === 'ed') quizSound();
+}
+function nextQuestion(){
+  if (!quiz || !quiz.items[quiz.i] || quiz.items[quiz.i].pick === undefined) return;
+  quiz.i++; renderQuiz(true); $('main').scrollTop = 0;
+}
+function renderQuiz(fresh){
+  const running = !!quiz && quiz.i < quiz.items.length;
+  $('v-quiz').classList.toggle('run', running);
+  if (!quiz) renderQuizSetup();
+  else if (running) renderQuestion(fresh);
+  else renderQuizResult();
+}
+function renderQuizSetup(){
+  const n = quizPool().length;
+  const started = W.filter(w => (QZ.deck==='all' || w.c===QZ.deck) && P[w.id] && P[w.id].b > 0).length;
+  const group = (key, label, opts) => `<fieldset class="qf"><legend>${label}</legend><div class="qo">${opts.map(([v,t]) => `<button data-qk="${key}" data-qv="${v}" aria-pressed="${String(QZ[key])===String(v)}">${esc(t)}</button>`).join('')}</div></fieldset>`;
+  const count = QZ.len ? Math.min(QZ.len, n) : n;
+  $('quiz').innerHTML = `<h2>Quiz</h2>
+    <div class="qf"><label for="qDeck">Deck</label><select id="qDeck">${[['all','All words'],...DECKS].map(([k,t]) => `<option value="${k}"${QZ.deck===k?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    ${group('type','Question type',QTYPES)}
+    ${group('scope','Which words',[['all','Every word'],['seen',`Words I've started (${started})`]])}
+    ${group('len','How many questions',[[10,'10'],[20,'20'],[0,'All']])}
+    <button class="showBtn" id="qStart"${n?'':' disabled'}>${n ? `Start: ${count} question${count===1?'':'s'}` : 'No words to quiz yet'}</button>
+    <p class="help" style="margin-top:10px">${n ? "Quizzes are just a test. They don't change your cards in Learn." : "You haven't started any words in this deck. Study some in Learn, or choose Every word."}</p>`;
+}
+function renderQuestion(fresh){
+  const it = quiz.items[quiz.i], w = BY[it.id], type = quiz.type, answered = it.pick !== undefined, right = it.pick === it.id;
+  const play = `<button class="play" id="qPlay" aria-label="Play pronunciation">${ICON_PLAY}</button>`;
+  // the note is only shown up front when it is needed to tell two words with the same meaning apart
+  const twin = w.n && W.some(x => x !== w && x.e === w.e);
+  let ask;
+  if (type === 'ed') ask = `<div class="en">${esc(w.e)}</div>${twin?`<div class="note">${esc(w.n)}</div>`:''}${answered?play:''}`;
+  else if (type === 'listen' && !answered && !it.show) ask = `${play}<div class="hint">What does this mean?</div><button class="ghost" id="qShow">Can't hear it? Show the word</button>`;
+  else ask = darijaHTML(w) + play;
+  const s = M.settings.script;
+  const label = x => type === 'ed'
+    ? (s!=='ar'?`<span>${esc(x.l)}</span>`:'') + (s!=='lat'?`<span class="ar" lang="ar">${esc(x.a)}</span>`:'')
+    : `<span>${esc(x.e)}</span>`;
+  const opts = it.opts.map(id => {
+    const ok = answered && id === it.id, no = answered && id === it.pick && !ok;
+    return `<button data-o="${id}" class="${ok?'ok':no?'no':answered?'dim':''}"${answered?' disabled':''}><span>${label(BY[id])}</span>${ok?'<span aria-label="correct answer">✓</span>':no?'<span aria-label="your answer, wrong">✕</span>':''}</button>`;
+  }).join('');
+  const fb = answered ? `<span><b>${right ? 'Correct!' : it.pick ? 'Not quite.' : 'Now you know:'}</b> ${esc(w.l)} = ${esc(w.e)}${w.n?` (${esc(w.n)})`:''}</span>` : '';
+  const last = quiz.i === quiz.items.length - 1;
+  $('quiz').innerHTML = `<div class="qtop"><button class="ib" id="qQuit" aria-label="Stop quiz">✕</button><div class="bar"><i style="width:${(quiz.i + (answered?1:0))/quiz.items.length*100}%"></i></div><span>${quiz.i+1} / ${quiz.items.length}</span></div>
+    <div class="qask" id="qAsk" tabindex="-1">${ask}</div>
+    <div class="qopts" role="group" aria-label="Answers">${opts}</div>
+    <div class="qfoot"><div class="qfb" role="status">${fb}</div>
+    ${answered ? `<button class="showBtn qnext" id="qNext">${last?'See result':'Next'}</button>` : `<button class="qnext idk" id="qIdk">I don't know</button>`}</div>`;
+  if (fresh) {
+    $('qAsk').focus({preventScroll:true});
+    if (type === 'listen' || (type === 'de' && M.settings.auto)) quizSound();
+  }
+}
+function renderQuizResult(){
+  const n = quiz.items.length, missed = quiz.items.filter(it => it.pick !== it.id), ok = n - missed.length;
+  const pct = ok / n;
+  $('quiz').innerHTML = `<h2>Result</h2>
+    <div class="qscore"><b>${ok} / ${n}</b>${pct===1 ? 'Every one right. Tbarkallah 3lik!' : pct>=.7 ? 'Mezyan! Only a few to go over.' : 'Keep practising, chwiya b chwiya.'}</div>
+    <div class="qbtns">${missed.length?`<button class="showBtn" id="qRetry">Practise the ${missed.length} missed</button>`:''}<button class="${missed.length?'ghost':'showBtn'}" id="qNew">New quiz</button></div>
+    ${missed.length?`<h3>Words you missed</h3><ul class="list">${missed.map(({id}) => { const w = BY[id]; return `<li><div><div class="wtop"><span class="wl">${esc(w.l)}</span><span class="wa ar" lang="ar">${esc(w.a)}</span></div><div class="we">${esc(w.e)}${w.n?' · '+esc(w.n):''}</div></div><button class="ib p" data-play="${id}" aria-label="Play ${esc(w.l)}">${ICON_PLAY_S}</button></li>`; }).join('')}</ul>`:''}`;
 }
 function renderStats(){
   const total = W.length;
@@ -948,10 +1103,11 @@ function renderKey(){
 }
 function show(v){
   ui.view = v;
-  ['learn','words','stats','set'].forEach(k => { $('v-'+k).hidden = k !== v; });
+  ['learn','quiz','words','stats','set'].forEach(k => { $('v-'+k).hidden = k !== v; });
   document.querySelectorAll('.tabs button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $('main').scrollTop = 0;
   if (v==='learn') renderLearn(false);
+  if (v==='quiz') renderQuiz(false);
   if (v==='words') renderWords();
   if (v==='stats') renderStats();
   if (v==='set') applySettings();
@@ -961,16 +1117,65 @@ function renderAll(){ renderHeader(); show(ui.view); }
 /* ---------- Events ---------- */
 function flip(){ if (qi >= queue.length) return; flipped = !flipped; renderLearn(false); if (flipped && M.settings.auto && ui.mode==='ed') speak(BY[queue[qi]], $('playB')); }
 $('card').addEventListener('click', e => {
+  if (swiped) { swiped = false; return; }
   const pb = e.target.closest('.play'); if (pb) { e.stopPropagation(); speak(BY[queue[qi]], pb); return; }
   const rb = e.target.closest('[data-rec]'); if (rb) { e.stopPropagation(); record(rb.dataset.rec, rb); return; }
   flip();
 });
+/* Swipe the answer side: left = Again, right = Good */
+let sw = null, swiped = false;   // swiped: ignore the click a browser may send after a swipe; the next press clears it
+['pointerdown','keydown'].forEach(t => document.addEventListener(t, () => { swiped = false; }, true));
+const swipeEnd = commit => {
+  if (!sw) return;
+  const {dx, on} = sw, box = $('card').parentElement; sw = null;
+  $('swipe').hidden = true;
+  if (!on) return;
+  swiped = true;
+  const go = commit && Math.abs(dx) > 80;
+  box.classList.toggle('back0', !go);
+  box.style.transform = '';
+  if (go) grade(dx < 0 ? 1 : 2);
+};
+$('card').addEventListener('touchstart', e => {
+  if (e.touches.length > 1) { swipeEnd(false); return; }
+  if (flipped && !recState) sw = {x:e.touches[0].clientX, y:e.touches[0].clientY, dx:0, on:false};
+}, {passive:true});
+$('card').addEventListener('touchmove', e => {
+  if (!sw) return;
+  const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+  if (!sw.on) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy)) return; sw.on = true; }
+  sw.dx = dx;
+  const box = $('card').parentElement; box.classList.remove('back0');
+  box.style.transform = `translateX(${dx}px) rotate(${dx/40}deg)`;
+  const s = $('swipe'); s.hidden = Math.abs(dx) <= 80;
+  s.textContent = dx < 0 ? 'Again' : 'Good'; s.className = 'swipe ' + (dx < 0 ? 'no' : 'yes');
+}, {passive:true});
+$('card').addEventListener('touchend', () => swipeEnd(true));
+$('card').addEventListener('touchcancel', () => swipeEnd(false));
 $('showBtn').addEventListener('click', flip);
 [1,2,3].forEach(g => $('g'+g).addEventListener('click', () => grade(g)));
-$('decks').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; ui.deck = b.dataset.d; buildQueue(); renderLearn(true); b.scrollIntoView({inline:'nearest',block:'nearest'}); });
+$('decks').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; ui.deck = b.dataset.d; buildQueue(); renderLearn(true); $('decks').querySelector('[aria-pressed=true]').scrollIntoView({inline:'center',block:'nearest'}); });
 $('m-de').addEventListener('click', () => { ui.mode='de'; flipped=false; renderLearn(true); });
 $('m-ed').addEventListener('click', () => { ui.mode='ed'; flipped=false; renderLearn(false); });
 $('moreBtn').addEventListener('click', () => { newLeft(); M.extra = (M.extra||0) + 5; syncMeta(); buildQueue(); renderLearn(true); renderHeader(); });
+$('quiz').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.o) answerQuiz(b.dataset.o);
+  else if (b.dataset.play) speak(BY[b.dataset.play], b);
+  else if (b.dataset.qk) {
+    const k = b.dataset.qk, v = b.dataset.qv;
+    QZ[k] = k === 'len' ? Number(v) : v; lsSet('darija.v1.quiz', QZ); renderQuiz(false);
+    $('quiz').querySelector(`[data-qk="${k}"][data-qv="${v}"]`).focus({preventScroll:true});
+  }
+  else if (b.id === 'qStart') startQuiz(shuffled(quizPool().map(w => w.id)).slice(0, QZ.len || undefined), QZ.type);
+  else if (b.id === 'qPlay') quizSound();
+  else if (b.id === 'qShow') { quiz.items[quiz.i].show = true; renderQuiz(false); }
+  else if (b.id === 'qIdk') answerQuiz(null);
+  else if (b.id === 'qNext') nextQuestion();
+  else if (b.id === 'qRetry') startQuiz(quiz.items.filter(it => it.pick !== it.id).map(it => it.id), quiz.type);
+  else if (b.id === 'qNew' || b.id === 'qQuit') { quiz = null; renderQuiz(false); $('main').scrollTop = 0; }
+});
+$('quiz').addEventListener('change', e => { if (e.target.id === 'qDeck') { QZ.deck = e.target.value; lsSet('darija.v1.quiz', QZ); renderQuiz(false); $('qDeck').focus({preventScroll:true}); } });
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); });
 $('q').addEventListener('input', e => { ui.q = e.target.value; renderWords(); });
 $('wcat').addEventListener('change', e => { ui.wcat = e.target.value; renderWords(); });
@@ -997,6 +1202,13 @@ $('okReset').addEventListener('click', () => {
   syncMeta(); $('modal').hidden = true; buildQueue(); renderAll(); toast('Progress reset. Your recordings are kept.');
 });
 document.addEventListener('keydown', e => {
+  if (ui.view === 'quiz' && quiz && quiz.items[quiz.i] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const it = quiz.items[quiz.i];
+    if (['1','2','3','4'].includes(e.key) && it.pick === undefined) answerQuiz(it.opts[e.key-1]);
+    else if (e.key === 'Enter' && it.pick !== undefined && !e.target.closest('button')) nextQuestion();
+    else if (e.key.toLowerCase() === 'p' && $('qPlay')) quizSound();
+    return;
+  }
   if (ui.view !== 'learn' || e.target.matches('input,select,textarea') || !$('modal').hidden) return;
   if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('button') && e.target !== $('card')) return; e.preventDefault(); flip(); }
   else if (['1','2','3'].includes(e.key) && flipped) grade(Number(e.key));
@@ -1007,7 +1219,7 @@ if (window.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis
 /* ---------- Start ---------- */
 function start(snap){
   if (snap && typeof snap === 'object') {
-    if (['learn','words','stats','set'].includes(snap.view)) ui.view = snap.view;
+    if (['learn','quiz','words','stats','set'].includes(snap.view)) ui.view = snap.view;
     if (snap.deck && (snap.deck==='all' || DN[snap.deck])) ui.deck = snap.deck;
     if (snap.mode === 'ed') ui.mode = 'ed';
     if (typeof snap.q === 'string') { ui.q = snap.q; $('q').value = snap.q; }

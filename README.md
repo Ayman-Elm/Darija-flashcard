@@ -9,6 +9,8 @@ A flashcard app for learning Moroccan Darija, with sound and spaced repetition.
 - Spaced repetition (Leitner boxes: 1, 2, 4, 8, 16 and 32 days); missed cards come back in the same session
 - Daily limit on new words, a streak, a 14-day review chart and progress for each deck
 - Darija → English and English → Darija modes
+- Quiz: multiple-choice tests (Darija → English, English → Darija or listening) on any deck, with a score and a list of missed words to practise again. Quizzes don't change the review schedule
+- Made for phones: swipe an answered card left for *Again* or right for *Good*
 - Installable on a phone home screen and works offline (PWA)
 
 No build step and no dependencies: plain HTML, CSS and JavaScript.
@@ -65,4 +67,4 @@ The vocabulary uses common Casablanca/Rabat forms. Darija varies by region, so h
 
 ## Releasing a new version
 
-After you change `index.html`, bump `CACHE` in `sw.js` (for example `darija-v2`) so phones fetch the new version instead of the cached one.
+After you change `index.html`, bump `CACHE` in `sw.js` (for example from `darija-v2` to `darija-v3`) so phones fetch the new version instead of the cached one.
