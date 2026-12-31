@@ -1,44 +1,1029 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f6f5c">
-  <title>Darija Flashcards</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Darija flashcards</title>
+<meta name="claude:search" content="A flashcard app for learning Moroccan Arabic (Darija) with sound. Each card shows a word in Latin letters and Arabic script, plays its pronunciation, and flips to the English meaning; spaced repetition brings hard words back sooner. It has a searchable word list with your own voice recordings, a daily streak and progress charts, in Majorelle blue with a zellige star pattern. Similar to Anki or a language-learning vocabulary trainer.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3437c0">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f2e);--ink:light-dark(#15163a,#f1f1ff);--mute:light-dark(#5a5c80,#a9abd6);--line:light-dark(#e3e4f2,#2a2c5e);--blue:light-dark(#3437c0,#2a2ca6);--blue2:light-dark(#eceeff,#1a1b4a);--sun:#f5a623;--clay:light-dark(#c44a28,#ef7a55);--card:light-dark(#ffffff,#181a45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Readex Pro",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.ar{font-family:"Readex Pro","Noto Naskh Arabic","Geeza Pro",serif;direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <header class="top">
-    <h1>Darija <span lang="ar" dir="rtl">الدارجة</span></h1>
-    <div class="controls">
-      <select id="category" aria-label="Category"></select>
-      <button id="direction" class="chip" type="button"></button>
-      <button id="lang" class="chip" type="button" aria-label="Translation language"></button>
+
+<style>
+.top{background:var(--blue);color:#fff;display:flex;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top))}
+.top h1{font-size:20px;font-weight:700;margin:0;flex:1;line-height:1.1;display:flex;align-items:center;gap:8px}
+.top h1 svg{flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:500;white-space:nowrap}
+.chip b{color:var(--sun);font-weight:700}
+</style>
+<header class="top">
+  <h1><svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><g fill="#f5a623"><rect x="8" y="8" width="24" height="24" rx="2"/><rect x="8" y="8" width="24" height="24" rx="2" transform="rotate(45 20 20)"/></g><circle cx="20" cy="20" r="6" fill="#3437c0"/></svg>Darija</h1>
+  <span class="chip" title="Days in a row"><b id="streak">0</b> day streak</span>
+  <span class="chip" title="Cards waiting today"><b id="dueChip">0</b> to study</span>
+</header>
+
+<style>
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{min-height:100%}
+.zell{background-color:var(--blue);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1.5'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='5'/%3E%3Cpath d='M0 0l8 8M56 0l-8 8M0 56l8-8M56 56l-8-8'/%3E%3C/g%3E%3C/svg%3E")}
+.learnTop{padding:14px 16px 120px}
+.wrap{max-width:620px;margin:0 auto}
+.decks{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.decks::-webkit-scrollbar{display:none}
+.decks button{flex:none;border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:rgba(255,255,255,.14);color:#fff;font-size:15px}
+.decks button[aria-pressed=true]{background:#fff;color:#2a2c9a;font-weight:600}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:#fff;flex-wrap:wrap}
+.seg{display:inline-flex;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:#fff;border-radius:9px;padding:6px 12px;min-height:38px;font-size:14px}
+.seg button[aria-pressed=true]{background:#fff;color:#2a2c9a;font-weight:600}
+.left{font-size:14px;opacity:.92}
+.bar{height:6px;background:rgba(255,255,255,.2);border-radius:9px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);width:0;transition:width .3s}
+</style>
+<main id="main">
+<section class="view" id="v-learn">
+  <div class="zell learnTop">
+    <div class="wrap">
+      <div class="decks" id="decks" role="group" aria-label="Deck"></div>
+      <div class="row2">
+        <div class="seg" role="group" aria-label="Direction">
+          <button id="m-de" aria-pressed="true">Darija → English</button>
+          <button id="m-ed" aria-pressed="false">English → Darija</button>
+        </div>
+        <span class="left" id="left"></span>
+      </div>
+      <div class="bar"><i id="barI"></i></div>
     </div>
-  </header>
+  </div>
 
-  <main>
-    <p id="progress" class="progress"></p>
-
-    <div class="card-wrap">
-      <button id="card" class="card" type="button" aria-label="Flip card">
-        <div class="face front"></div>
-        <div class="face back"></div>
-      </button>
+<style>
+.stage{padding:0 16px 24px;margin-top:-104px}
+.cardBox{perspective:1400px}
+.card{position:relative;height:clamp(300px,52vh,420px);transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1);cursor:pointer;border-radius:22px}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border-radius:22px;box-shadow:0 1px 0 var(--line),0 18px 40px -18px rgba(20,22,90,.45);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px 20px;gap:6px}
+.back{transform:rotateY(180deg)}
+.cat{position:absolute;top:16px;left:18px;font-size:13px;color:var(--mute)}
+.lvl{position:absolute;top:18px;right:18px;display:flex;gap:4px}
+.lvl i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.lvl i.on{background:var(--sun)}
+.lat{font-size:clamp(32px,8vw,46px);font-weight:700;line-height:1.08;overflow-wrap:anywhere}
+.arw{font-size:clamp(30px,7.5vw,42px);line-height:1.3;color:var(--blue);font-weight:500}
+:root[data-theme=dark] .arw{color:#aeb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .arw{color:#aeb0ff}}
+.en{font-size:clamp(26px,6.5vw,36px);font-weight:600;line-height:1.15;overflow-wrap:anywhere}
+.note{font-size:15px;color:var(--mute);max-width:34ch}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.play{width:60px;height:60px;border-radius:50%;border:0;background:var(--sun);color:#1b1c4a;display:grid;place-items:center;margin-top:12px;box-shadow:0 6px 16px -6px rgba(245,166,35,.8);flex:none}
+.play.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.small{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.ghost{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.ghost.rec{border-color:var(--clay);color:var(--clay)}
+.ghost.rec.on{background:var(--clay);color:#fff;animation:pulse 1s infinite}
+.actions{margin-top:16px}
+.showBtn{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--blue);color:#fff;font-size:18px;font-weight:600}
+.grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grades button{min-height:64px;border-radius:16px;border:0;font-size:17px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.grades small{font-size:13px;font-weight:400;opacity:.85}
+#g1{background:light-dark(#fbe7e0,#3b1d1a);color:var(--clay)}
+#g2{background:var(--blue);color:#fff}
+#g3{background:var(--sun);color:#1b1c4a}
+.keys{font-size:13px;color:var(--mute);text-align:center;margin-top:12px}
+@media (hover:none){.keys{display:none}}
+.done{text-align:center;padding:40px 20px}
+.done h2{font-size:32px;line-height:1.05;margin:0 0 8px}
+.done p{color:var(--mute);margin:0 auto 18px;max-width:40ch}
+.done .showBtn{max-width:320px}
+</style>
+  <div class="stage">
+    <div class="wrap">
+      <div id="study">
+        <div class="cardBox">
+          <div class="card" id="card" role="button" tabindex="0" aria-label="Flashcard, tap to flip">
+            <div class="face front" id="front"></div>
+            <div class="face back" id="back"></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="showBtn" id="showBtn">Show answer</button>
+          <div class="grades" id="grades" hidden>
+            <button id="g1">Again<small id="g1s">soon</small></button>
+            <button id="g2">Good<small id="g2s"></small></button>
+            <button id="g3">Easy<small id="g3s"></small></button>
+          </div>
+        </div>
+        <p class="keys">Keys: space flips · 1 2 3 grade · P plays sound</p>
+      </div>
+      <div class="done" id="done" hidden>
+        <h2 id="doneT">All done for today</h2>
+        <p id="doneP"></p>
+        <button class="showBtn" id="moreBtn">Learn 5 more new words</button>
+      </div>
     </div>
+  </div>
+</section>
 
-    <button id="play" class="play" type="button" hidden>▶ Play sound</button>
+<style>
+.pad{padding:20px 16px 32px}
+.view h2{font-size:32px;line-height:1.05;margin:4px 0 14px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools input,.tools select{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px}
+.tools input{flex:1 1 220px}
+.count{font-size:14px;color:var(--mute);margin:0 0 8px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.wl{font-weight:600;font-size:18px}
+.wa{font-size:20px;color:var(--blue)}
+:root[data-theme=dark] .wa{color:#aeb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .wa{color:#aeb0ff}}
+.we{color:var(--mute);font-size:15px}
+.wtop{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.wbtn{display:flex;gap:6px;align-items:center}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink)}
+.ib.p{background:var(--sun);border-color:var(--sun);color:#1b1c4a}
+.ib.r{color:var(--clay)}
+.ib.r.has{background:var(--clay);border-color:var(--clay);color:#fff}
+.ib.on{animation:pulse 1s infinite}
+.dots{display:flex;gap:3px;margin-top:2px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--sun)}
+</style>
+<section class="view pad" id="v-words" hidden>
+  <div class="wrap">
+    <h2>Words</h2>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search Darija, Arabic or English" aria-label="Search words" autocomplete="off">
+      <select id="wcat" aria-label="Deck"></select>
+    </div>
+    <p class="count" id="wcount"></p>
+    <ul class="list" id="wlist"></ul>
+  </div>
+</section>
 
-    <nav class="nav">
-      <button id="prev" type="button" aria-label="Previous card">←</button>
-      <button id="shuffle" type="button">Shuffle</button>
-      <button id="next" type="button" aria-label="Next card">→</button>
-    </nav>
+<style>
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px}
+@media(min-width:620px){.big{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.big div{background:var(--blue2);border-radius:18px;padding:14px 16px}
+.big b{display:block;font-size:36px;line-height:1.05;font-weight:700}
+.big div:first-child{background:var(--blue);color:#fff}
+.big div:first-child b{color:var(--sun)}
+.big span{font-size:14px;color:inherit;opacity:.8}
+h3{font-size:19px;margin:22px 0 10px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:140px;border-bottom:1px solid var(--line)}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.chart i{display:block;width:100%;max-width:28px;background:var(--blue);border-radius:6px 6px 0 0;min-height:2px}
+.chart i.t{background:var(--sun)}
+.chart small{font-size:12px;color:var(--mute)}
+.xl{display:flex;gap:4px;margin-top:4px}
+.xl span{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.cats{display:grid;gap:10px}
+.cr{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.cr .tr{height:12px;background:var(--line);border-radius:9px;overflow:hidden;display:flex}
+.cr .tr i{display:block;height:100%;background:var(--blue)}
+.cr .tr i.m{background:var(--sun)}
+.cr span:last-child{text-align:right;color:var(--mute);font-size:14px}
+.legend{font-size:14px;color:var(--mute);margin:8px 0 0}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin:0 4px 0 10px}
+</style>
+<section class="view pad" id="v-stats" hidden>
+  <div class="wrap">
+    <h2 id="statT">Your progress</h2>
+    <div class="big" id="big"></div>
+    <h3>Reviews, last 14 days</h3>
+    <div class="chart" id="chart"></div>
+    <div class="xl" id="xl"></div>
+    <h3>By deck</h3>
+    <div class="cats" id="cats"></div>
+    <p class="legend"><b style="background:var(--blue)"></b>Learning <b style="background:var(--sun)"></b>Mastered (seen correctly over a month)</p>
+  </div>
+</section>
 
-    <p class="hint">Tap or press Space to flip · swipe or ← → to move · P to play</p>
-  </main>
+<style>
+.set{display:grid;gap:4px}
+.set label,.set .lab{font-weight:600;margin-top:16px}
+.set select,.set input[type=range]{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px;max-width:340px}
+.set input[type=range]{padding:0 4px;accent-color:var(--blue)}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400!important}
+.tog input{width:22px;height:22px;accent-color:var(--blue)}
+.help{font-size:14px;color:var(--mute);margin:0}
+.key{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.key div{background:var(--blue2);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
+.key b{font-size:20px}
+.key .ar{font-size:22px}
+.danger{margin-top:28px;border:1px solid var(--clay);color:var(--clay);background:none;border-radius:12px;min-height:46px;padding:0 16px}
+.syncL{font-size:14px;color:var(--mute);margin-top:22px}
+</style>
+<section class="view pad" id="v-set" hidden>
+  <div class="wrap set">
+    <h2>Settings</h2>
+    <label for="sNew">New words per day</label>
+    <select id="sNew"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select>
+    <label for="sScript">Show Darija as</label>
+    <select id="sScript"><option value="both">Latin letters and Arabic script</option><option value="lat">Latin letters only</option><option value="ar">Arabic script only</option></select>
+    <span class="lab">Sound</span>
+    <label class="tog"><input type="checkbox" id="sAuto"> Play the word when it appears</label>
+    <label for="sRate">Speed <span id="rateV"></span></label>
+    <input type="range" id="sRate" min="0.6" max="1.3" step="0.05">
+    <p class="help" id="voiceHelp">Cards play your own recording if you made one, otherwise a generated Arabic voice. Generated voices read the Arabic script, so some Darija words sound closer to standard Arabic; record a native speaker for the real thing.</p>
+    <span class="lab">How the Latin spelling works</span>
+    <p class="help">Moroccans write Darija in chat with numbers for sounds Latin letters don't have. A doubled letter is held longer.</p>
+    <div class="key" id="key"></div>
+    <button class="danger" id="resetBtn">Reset all progress</button>
+    <p class="syncL" id="syncL">Progress is saved on this device.</p>
+  </div>
+</section>
+</main>
 
-  <script src="app.js"></script>
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--mute)}
+.tabs button[aria-current=page]{color:var(--blue);font-weight:600}
+:root[data-theme=dark] .tabs button[aria-current=page]{color:#aeb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tabs button[aria-current=page]{color:#aeb0ff}}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;max-width:min(92vw,420px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:9}
+.modal{position:fixed;inset:0;background:rgba(10,10,40,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.modal div{background:var(--card);border-radius:18px;padding:22px;max-width:380px;width:100%}
+.modal h4{font-size:22px;margin:0 0 8px}
+.modal p{margin:0 0 18px;color:var(--mute)}
+.modal .btns{display:flex;gap:10px;justify-content:flex-end;padding:0;background:none}
+.modal button{min-height:46px;border-radius:12px;padding:0 18px;border:1px solid var(--line);background:none}
+.modal #okReset{background:var(--clay);border-color:var(--clay);color:#fff}
+</style>
+<nav class="tabs" aria-label="Sections">
+  <button data-v="learn" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="16" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v14"/></svg>Learn</button>
+  <button data-v="words"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Words</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progress</button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
+</nav>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mT"><h4 id="mT">Reset all progress?</h4><p>Every card goes back to new, and your streak and history are cleared. Your recordings are kept.</p><div class="btns"><button id="noReset">Cancel</button><button id="okReset">Reset</button></div></div></div>
+
+<script>
+{
+/* ---------- Vocabulary: [deck, Latin, Arabic script, English, note] ---------- */
+const DECKS = [
+  ["greet","Greetings"],["phr","Phrases"],["q","Questions"],["pro","People & pronouns"],["num","Numbers"],["fam","Family"],
+  ["food","Food & drink"],["verb","Verbs"],["time","Time & days"],["adj","Describing"],["place","Places & things"],["col","Colours"]
+];
+const RAW = [
+["greet","salam","سلام","hello"],
+["greet","ssalamu 3alaykum","السلام عليكم","peace be upon you","formal hello"],
+["greet","wa 3alaykum ssalam","وعليكم السلام","and peace be upon you","the reply"],
+["greet","labas?","لاباس؟","how are you? / all good?"],
+["greet","labas, l7amdulillah","لاباس، الحمد لله","fine, thank God"],
+["greet","kidayr?","كيداير؟","how are you?","to a man"],
+["greet","kidayra?","كيدايرة؟","how are you?","to a woman"],
+["greet","bikhir","بخير","well / fine"],
+["greet","sba7 lkhir","صباح الخير","good morning"],
+["greet","msa lkhir","مسا الخير","good evening"],
+["greet","tsba7 3la khir","تصبح على خير","good night"],
+["greet","bslama","بسلامة","goodbye"],
+["greet","chukran","شكرا","thank you"],
+["greet","bla jmil","بلا جميل","you're welcome","literally: no favour needed"],
+["greet","3afak","عافاك","please","to one person"],
+["greet","sme7 liya","سمح ليا","sorry / excuse me"],
+["greet","iyeh","إيه","yes","also: ah"],
+["greet","la","لا","no"],
+["greet","wakha","واخا","okay"],
+["greet","merhba","مرحبا","welcome"],
+["greet","tcharrafna","تشرفنا","nice to meet you"],
+["greet","smiti …","سميتي …","my name is …"],
+["greet","chnu smitek?","شنو سميتك؟","what's your name?"],
+["greet","inchallah","إن شاء الله","God willing"],
+["greet","llah ybarek fik","الله يبارك فيك","God bless you","a warm thank-you reply"],
+["greet","safi","صافي","that's it / enough / okay"],
+["greet","bss7tek","بصحتك","enjoy! / to your health","said after a meal, a haircut, new clothes"],
+["greet","tbarkallah 3lik","تبارك الله عليك","well done!"],
+["greet","llah y3tik sse7a","الله يعطيك الصحة","thanks for your work","literally: God give you health"],
+["phr","mafhemtch","مافهمتش","I didn't understand"],
+["phr","3awed 3afak","عاود عافاك","say it again, please"],
+["phr","bchwiya 3afak","بشوية عافاك","slowly, please"],
+["phr","kanhder chwiya d ddarija","كنهضر شوية د الدارجة","I speak a little Darija"],
+["phr","ana mn ddanmark","أنا من الدانمارك","I'm from Denmark"],
+["phr","ana mn lmghrib","أنا من المغرب","I'm from Morocco"],
+["phr","mnin nta?","منين نتا؟","where are you from?","to a man; to a woman: mnin nti?"],
+["phr","ma kayn mochkil","ماكاين مشكل","no problem"],
+["phr","mabghitch","مابغيتش","I don't want (it)"],
+["phr","yallah","يالله","let's go / come on"],
+["phr","mezyan bzzaf","مزيان بزاف","very good"],
+["phr","ma3ndi walu","ماعندي والو","I have nothing"],
+["phr","fin ghadi?","فين غادي؟","where are you going?"],
+["phr","ana ghadi l ddar","أنا غادي للدار","I'm going home"],
+["phr","3ndek l7eqq","عندك الحق","you're right"],
+["phr","3ndi wa7ed ssu2al","عندي واحد السؤال","I have a question"],
+["phr","hadchi zwin","هادشي زوين","this is nice"],
+["phr","bzzaf 3liya","بزاف عليا","that's too much for me"],
+["phr","kanbghik","كنبغيك","I love you"],
+["phr","tfeddel","تفضل","here you go / please, go ahead","to a man; to a woman: tfeddli"],
+["phr","ma3lich","ماعليش","never mind / it's okay"],
+["q","chnu?","شنو؟","what?","also: achnu"],
+["q","chkun?","شكون؟","who?"],
+["q","fin?","فين؟","where?"],
+["q","imta?","إمتى؟","when?"],
+["q","3lach?","علاش؟","why?"],
+["q","kifach?","كيفاش؟","how?"],
+["q","chhal?","شحال؟","how much? / how many?"],
+["q","ina?","إينا؟","which?"],
+["q","wach …?","واش …؟","is it …? / do you …?","turns a sentence into a yes/no question"],
+["q","chnu hada?","شنو هادا؟","what is this?"],
+["q","fin kayn …?","فين كاين …؟","where is …?"],
+["q","wach kayn …?","واش كاين …؟","is there …?"],
+["q","chhal fssa3a?","شحال فالساعة؟","what time is it?"],
+["q","chnu katdir?","شنو كتدير؟","what are you doing?","to a man"],
+["q","wach katfhem?","واش كتفهم؟","do you understand?"],
+["q","wach kathder ddarija?","واش كتهضر الدارجة؟","do you speak Darija?"],
+["q","chhal hada?","شحال هادا؟","how much is this?"],
+["pro","ana","أنا","I"],
+["pro","nta","نتا","you","to a man"],
+["pro","nti","نتي","you","to a woman"],
+["pro","huwa","هو","he"],
+["pro","hiya","هي","she"],
+["pro","7na","حنا","we"],
+["pro","ntuma","نتوما","you (plural)"],
+["pro","huma","هوما","they"],
+["pro","hada","هادا","this","masculine"],
+["pro","hadi","هادي","this","feminine"],
+["pro","dyali","ديالي","mine"],
+["pro","dyalek","ديالك","yours"],
+["pro","rajel","راجل","man"],
+["pro","mra","مرا","woman"],
+["pro","weld","ولد","boy"],
+["pro","bent","بنت","girl"],
+["pro","sa7bi","صاحبي","my friend","to a woman: sa7bti"],
+["num","wa7ed","واحد","one (1)"],
+["num","juj","جوج","two (2)"],
+["num","tlata","تلاتة","three (3)"],
+["num","reb3a","ربعة","four (4)"],
+["num","khamsa","خمسة","five (5)"],
+["num","setta","ستة","six (6)"],
+["num","seb3a","سبعة","seven (7)"],
+["num","tmenya","تمنية","eight (8)"],
+["num","tes3ud","تسعود","nine (9)"],
+["num","3achra","عشرة","ten (10)"],
+["num","7dach","حداش","eleven (11)"],
+["num","tnach","طناش","twelve (12)"],
+["num","3echrin","عشرين","twenty (20)"],
+["num","khamsin","خمسين","fifty (50)"],
+["num","mya","مية","a hundred (100)"],
+["num","alf","ألف","a thousand (1000)"],
+["num","nuss","نص","half"],
+["fam","bba","بّا","dad"],
+["fam","mmi","مّي","mum"],
+["fam","khuya","خويا","my brother"],
+["fam","khti","ختي","my sister"],
+["fam","weldi","ولدي","my son"],
+["fam","benti","بنتي","my daughter"],
+["fam","mrati","مراتي","my wife"],
+["fam","rajli","راجلي","my husband"],
+["fam","jeddi","جدي","my grandfather"],
+["fam","jeddti","جدتي","my grandmother"],
+["fam","3ammi","عمي","my uncle","father's brother"],
+["fam","khali","خالي","my uncle","mother's brother"],
+["fam","3ammti","عمتي","my aunt","father's sister"],
+["fam","khalti","خالتي","my aunt","mother's sister"],
+["fam","drari","دراري","kids"],
+["fam","l3a2ila","العائلة","the family"],
+["fam","lwalidin","الوالدين","the parents"],
+["food","lma","الما","water"],
+["food","atay","أتاي","tea"],
+["food","atay b nna3na3","أتاي بالنعناع","mint tea"],
+["food","qahwa","قهوة","coffee"],
+["food","7lib","حليب","milk"],
+["food","khobz","خبز","bread"],
+["food","zit","زيت","oil"],
+["food","zitun","زيتون","olives"],
+["food","l7em","اللحم","meat"],
+["food","djaj","دجاج","chicken"],
+["food","7ut","حوت","fish"],
+["food","lkhodra","الخضرة","vegetables"],
+["food","lfakya","الفاكية","fruit"],
+["food","teffa7","تفاح","apples"],
+["food","limun","ليمون","oranges","in Morocco limun means orange"],
+["food","banan","بنان","banana"],
+["food","sukkar","سكر","sugar"],
+["food","lmel7a","الملحة","salt"],
+["food","bid","بيض","eggs"],
+["food","jben","جبن","cheese"],
+["food","rruz","الروز","rice"],
+["food","7rira","حريرة","harira (soup)"],
+["food","tajin","طاجين","tagine"],
+["food","kesksu","كسكسو","couscous"],
+["food","lftur","الفطور","breakfast"],
+["food","lghda","الغدا","lunch"],
+["food","l3cha","العشا","dinner"],
+["food","bnin","بنين","delicious"],
+["food","ana ji3an","أنا جيعان","I'm hungry","a woman says: ji3ana"],
+["food","ana 3atchan","أنا عطشان","I'm thirsty","a woman says: 3atchana"],
+["food","bghit nakul","بغيت ناكل","I want to eat"],
+["food","3tini … 3afak","عطيني … عافاك","give me …, please"],
+["food","l7sab","الحساب","the bill"],
+["verb","kanakul","كناكل","I eat"],
+["verb","kanchrob","كنشرب","I drink"],
+["verb","kanmchi","كنمشي","I go"],
+["verb","kanji","كنجي","I come"],
+["verb","kanhder","كنهضر","I speak"],
+["verb","kanfhem","كنفهم","I understand"],
+["verb","kan3ref","كنعرف","I know"],
+["verb","ma3reftch","ماعرفتش","I don't know"],
+["verb","bghit","بغيت","I want"],
+["verb","kanchuf","كنشوف","I see"],
+["verb","kankhdem","كنخدم","I work"],
+["verb","kanqra","كنقرا","I study / I read"],
+["verb","kanekteb","كنكتب","I write"],
+["verb","kann3es","كننعس","I sleep"],
+["verb","kannud","كننوض","I get up"],
+["verb","kanl3eb","كنلعب","I play"],
+["verb","kanskun","كنسكن","I live (somewhere)"],
+["verb","kanchri","كنشري","I buy"],
+["verb","kan3ti","كنعطي","I give"],
+["verb","kanqul","كنقول","I say"],
+["verb","kansme3","كنسمع","I hear / I listen"],
+["verb","kanjib","كنجيب","I bring"],
+["verb","kandir","كندير","I do / I make"],
+["verb","kantsenna","كنتسنا","I wait"],
+["verb","kan7ell","كنحل","I open"],
+["verb","kansedd","كنسد","I close"],
+["verb","kantiyyeb","كنطيب","I cook"],
+["verb","kanghsel","كنغسل","I wash"],
+["verb","kan3awen","كنعاون","I help"],
+["verb","kand7ek","كنضحك","I laugh"],
+["verb","kanqder","كنقدر","I can"],
+["time","lyum","اليوم","today"],
+["time","ghedda","غدا","tomorrow"],
+["time","lbare7","البارح","yesterday"],
+["time","daba","دابا","now"],
+["time","mn be3d","من بعد","later"],
+["time","dima","ديما","always"],
+["time","bekri","بكري","early"],
+["time","m3ettel","معطل","late"],
+["time","ssa3a","الساعة","the hour / the clock"],
+["time","dqiqa","دقيقة","a minute"],
+["time","nhar","نهار","a day"],
+["time","simana","سيمانة","a week"],
+["time","chher","شهر","a month"],
+["time","3am","عام","a year"],
+["time","sba7","الصباح","morning"],
+["time","l3chiya","العشية","afternoon"],
+["time","lil","الليل","night"],
+["time","letnin","الاثنين","Monday"],
+["time","ttlat","الثلاث","Tuesday"],
+["time","larb3","الاربع","Wednesday"],
+["time","lkhmis","الخميس","Thursday"],
+["time","jjem3a","الجمعة","Friday"],
+["time","ssebt","السبت","Saturday"],
+["time","l7edd","الحد","Sunday"],
+["time","chwiya","شوية","a little"],
+["time","bzzaf","بزاف","a lot / very"],
+["adj","zwin","زوين","beautiful / nice"],
+["adj","khayb","خايب","ugly / bad"],
+["adj","mezyan","مزيان","good"],
+["adj","kbir","كبير","big"],
+["adj","sghir","صغير","small"],
+["adj","skhun","سخون","hot"],
+["adj","bared","بارد","cold"],
+["adj","ghali","غالي","expensive"],
+["adj","rkhis","رخيص","cheap"],
+["adj","jdid","جديد","new"],
+["adj","qdim","قديم","old (things)"],
+["adj","fer7an","فرحان","happy"],
+["adj","mqelleq","مقلق","upset / annoyed"],
+["adj","3iyyan","عيان","tired"],
+["adj","mrid","مريض","ill"],
+["adj","sahel","ساهل","easy"],
+["adj","s3ib","صعيب","difficult"],
+["adj","qrib","قريب","near"],
+["adj","b3id","بعيد","far"],
+["adj","nqi","نقي","clean"],
+["adj","mwessekh","موسخ","dirty"],
+["adj","khawi","خاوي","empty"],
+["adj","3amer","عامر","full"],
+["place","ddar","الدار","the house / home"],
+["place","lbit","البيت","the room"],
+["place","lkuzina","الكوزينة","the kitchen"],
+["place","lbab","الباب","the door"],
+["place","ttomobil","الطوموبيل","the car"],
+["place","ttobis","الطوبيس","the bus"],
+["place","lmdina","المدينة","the city / the old town"],
+["place","ssuq","السوق","the market"],
+["place","l7anut","الحانوت","the corner shop"],
+["place","jjame3","الجامع","the mosque"],
+["place","lb7er","البحر","the sea"],
+["place","zzenqa","الزنقة","the street"],
+["place","lmatar","المطار","the airport"],
+["place","lkhedma","الخدمة","work / the job"],
+["place","lflus","الفلوس","money"],
+["place","ttilifun","التيليفون","the phone"],
+["place","lktab","الكتاب","the book"],
+["place","hna","هنا","here"],
+["place","temma","تما","there"],
+["place","3la limen","على ليمن","on the right"],
+["place","3la liser","على ليسر","on the left"],
+["place","nichan","نيشان","straight ahead"],
+["col","byed","بيض","white"],
+["col","k7el","كحل","black"],
+["col","7mer","حمر","red"],
+["col","khder","خضر","green"],
+["col","zreq","زرق","blue"],
+["col","sfer","صفر","yellow"],
+["col","qehwi","قهوي","brown"],
+["col","limuni","ليموني","orange (colour)"]
+];
+const DN = Object.fromEntries(DECKS);
+const seen = {};
+const W = RAW.map(([c,l,a,e,n]) => {
+  let id = c + '-' + l.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  if (seen[id]) id += '_' + (++seen[id]); else seen[id] = 1;
+  return {id,c,l,a,e,n:n||''};
+});
+const BY = Object.fromEntries(W.map(w=>[w.id,w]));
+const INT = [0,1,2,4,8,16,32];
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const dstr = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => dstr(new Date());
+const addDays = (s,n) => { const [y,m,d] = s.split('-').map(Number); return dstr(new Date(y,m-1,d+n)); };
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } };
+const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+let toastT;
+const toast = msg => { const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,3200); };
+const ICON_PLAY = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+const ICON_PLAY_S = ICON_PLAY.replace(/26/g,'20');
+const ICON_MIC = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9h-2z"/></svg>';
+
+/* ---------- State ---------- */
+const DEF_SET = {newPerDay:10, script:'both', auto:true, rate:0.9};
+let P = lsGet('darija.v1.prog') || {};          // id -> {b,due,t,n,l}
+let M = Object.assign({days:{}, newDay:'', newCount:0, extra:0, audio:[], st:0, settings:{...DEF_SET}}, lsGet('darija.v1.meta') || {});
+M.settings = Object.assign({...DEF_SET}, M.settings||{});
+let ui = {view:'learn', deck:'all', mode:'de', q:'', wcat:'all'};
+let queue = [], qi = 0, flipped = false, sessionTotal = 0;
+let D = null;            // {db, uid, metaRef}
+let tts = null, micOff = false;
+const dirty = new Set(); let metaDirty = false; let merged = false;
+const audioMem = {};     // id -> {mime,data}
+
+const persistLocal = () => { lsSet('darija.v1.prog', P); lsSet('darija.v1.meta', M); };
+
+/* ---------- Remote saving: one write at a time per document ---------- */
+const pending = new Map(), busy = new Set();
+async function put(ref, data){
+  const k = ref.path; pending.set(k,{ref,data});
+  if (busy.has(k)) return;
+  busy.add(k);
+  while (pending.has(k)) {
+    const {ref:r,data:d} = pending.get(k); pending.delete(k);
+    try { await r.set(d); }
+    catch(e) {
+      if (e && e.code==='unavailable') { await new Promise(res=>setTimeout(res,600+Math.random()*900)); try{ await r.set(d); }catch(e2){} }
+      else if (e && e.code==='quota_exceeded') toast('Cloud storage is full, so this change is only saved on this device.');
+    }
+  }
+  busy.delete(k);
+}
+function syncCard(id){
+  persistLocal();
+  if (!D || !merged) { dirty.add(id); metaDirty = true; return; }
+  put(D.metaRef.collection('progress').doc(id), P[id] ? {...P[id]} : {gone:true, t:Date.now()});
+  syncMeta();
+}
+function syncMeta(){
+  persistLocal();
+  if (!D || !merged) { metaDirty = true; return; }
+  put(D.metaRef, JSON.parse(JSON.stringify(M)));
+}
+
+/* ---------- Connect to the per-person store and merge with this device ---------- */
+async function connect(){
+  const use = window.claude && window.claude.use;
+  if (!use) return;
+  use('tts').then(t => { tts = t; }).catch(()=>{});
+  try {
+    const [db, user] = await Promise.all([use('db'), use('user')]);
+    if (!db || !user) return;
+    const uid = await user.id();
+    if (!uid) return;
+    const metaRef = db.doc('data/users/'+uid+'/meta');
+    $('syncL').textContent = 'Loading your saved progress…';
+    const slow = setTimeout(()=>{ $('syncL').textContent = "Your saved progress can't be reached yet, so this device's copy is shown."; }, 10000);
+    const [ms, ps] = await Promise.all([metaRef.get(), metaRef.collection('progress').limit(1000).get()]);
+    clearTimeout(slow);
+    const changed = [];
+    for (const s of ps.docs) {
+      const r = s.data(); if (!r) continue;
+      const loc = P[s.id];
+      if (!loc || (r.t||0) > (loc.t||0)) { if (r.gone) delete P[s.id]; else P[s.id] = {...r}; }
+      else if ((loc.t||0) > (r.t||0)) changed.push(s.id);
+    }
+    const remoteIds = new Set(ps.docs.map(s=>s.id));
+    for (const id in P) if (!remoteIds.has(id)) changed.push(id);
+    let metaChanged = false;
+    if (ms.exists) {
+      const r = ms.data();
+      const days = {...(r.days||{})};
+      for (const [d,n] of Object.entries(M.days)) { if ((days[d]||0) < n) { days[d] = n; metaChanged = true; } }
+      const newer = (r.st||0) >= (M.st||0);
+      const aud = [...new Set([...(r.audio||[]), ...(M.audio||[])])];
+      if (aud.length !== (r.audio||[]).length) metaChanged = true;
+      const nd = r.newDay === M.newDay ? Math.max(r.newCount||0, M.newCount||0) : (r.newDay > M.newDay ? r.newCount : M.newCount);
+      const ndDay = r.newDay > M.newDay ? r.newDay : M.newDay;
+      if (ndDay !== r.newDay || nd !== r.newCount) metaChanged = true;
+      if (!newer) metaChanged = true;
+      M = {days, newDay:ndDay, newCount:nd||0, extra: ndDay===r.newDay ? (r.extra||0) : (M.extra||0), audio:aud, st: Math.max(r.st||0, M.st||0), settings: Object.assign({...DEF_SET}, newer ? r.settings : M.settings)};
+    } else metaChanged = Object.keys(M.days).length > 0 || M.audio.length > 0 || M.st > 0 || changed.length > 0;
+    D = {db, uid, metaRef}; merged = true;
+    persistLocal();
+    for (const id of new Set([...changed, ...dirty])) put(metaRef.collection('progress').doc(id), P[id] ? {...P[id]} : {gone:true,t:Date.now()});
+    dirty.clear();
+    if (metaChanged || metaDirty) syncMeta();
+    metaDirty = false;
+    $('syncL').textContent = 'Progress and recordings are saved to your Claude account, so they follow you to every device.';
+    applySettings(); buildQueue(); renderAll();
+  } catch(e) {
+    $('syncL').textContent = 'Progress is saved on this device.';
+  }
+}
+
+/* ---------- Recordings ---------- */
+const IDB = (() => {
+  let p; const open = () => p || (p = new Promise((res,rej) => { try { const r = indexedDB.open('darija-audio',1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch(e) { rej(e); } }));
+  const tx = (mode, fn) => open().then(db => new Promise((res,rej) => { const t = db.transaction('a',mode); const st = t.objectStore('a'); const q = fn(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  return { get: k => tx('readonly', s => s.get(k)).catch(()=>null), set: (k,v) => tx('readwrite', s => s.put(v,k)).catch(()=>null), del: k => tx('readwrite', s => s.delete(k)).catch(()=>null), keys: () => tx('readonly', s => s.getAllKeys()).catch(()=>[]) };
+})();
+const hasRec = id => (M.audio||[]).includes(id);
+async function getRec(id){
+  if (audioMem[id]) return audioMem[id];
+  if (!hasRec(id)) return null;
+  let r = null;
+  if (D) { try { const s = await D.metaRef.collection('audio').doc(id).get(); if (s.exists) r = s.data(); } catch(e) {} }
+  if (!r) r = await IDB.get(id);
+  if (r && r.data) { audioMem[id] = {mime:r.mime, data:r.data}; return audioMem[id]; }
+  return null;
+}
+let recState = null;
+async function record(id, btn){
+  if (recState) { recState.stop(); return; }
+  if (micOff || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { micUnavailable(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e) { micUnavailable(); return; }
+  const types = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+  const mime = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let mr;
+  try { mr = new MediaRecorder(stream, mime ? {mimeType:mime, audioBitsPerSecond:32000} : {audioBitsPerSecond:32000}); }
+  catch(e) { stream.getTracks().forEach(t=>t.stop()); micUnavailable(); return; }
+  const chunks = [];
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const done = new Promise(res => { mr.onstop = res; });
+  const lim = setTimeout(() => stop(), 5000);
+  const stop = () => { clearTimeout(lim); if (mr.state !== 'inactive') mr.stop(); };
+  recState = {stop};
+  btn.classList.add('on'); const old = btn.innerHTML; if (btn.classList.contains('ghost')) btn.innerHTML = ICON_MIC + ' Recording… tap to stop';
+  mr.start();
+  await done;
+  stream.getTracks().forEach(t=>t.stop());
+  recState = null; btn.classList.remove('on'); btn.innerHTML = old;
+  const blob = new Blob(chunks, {type: mr.mimeType || mime || 'audio/webm'});
+  if (blob.size < 600) { toast('That was too short. Try again and say the word clearly.'); return; }
+  const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  const rec = {mime: blob.type, data, t: Date.now()};
+  audioMem[id] = {mime:rec.mime, data};
+  await IDB.set(id, rec);
+  if (!hasRec(id)) M.audio = [...(M.audio||[]), id];
+  M.st = M.st || 0;
+  if (D && merged) { put(D.metaRef.collection('audio').doc(id), rec); }
+  syncMeta();
+  toast('Saved. This card now plays your recording.');
+  renderCard(); if (ui.view==='words') renderWords();
+  playData(audioMem[id], btn.closest('li') ? btn.closest('li').querySelector('.ib.p') : $('playF'));
+}
+async function delRec(id){
+  M.audio = (M.audio||[]).filter(x => x !== id); delete audioMem[id];
+  await IDB.del(id);
+  if (D && merged) { try { await D.metaRef.collection('audio').doc(id).delete(); } catch(e) {} }
+  syncMeta(); toast('Recording deleted. The generated voice plays again.'); renderWords(); renderCard();
+}
+function micUnavailable(){
+  micOff = true;
+  toast("Recording isn't available here. Open this app in a browser on your computer to record; recordings then play everywhere.");
+  document.querySelectorAll('.rec,.ib.r:not(.has)').forEach(b => b.hidden = true);
+}
+
+/* ---------- Sound ---------- */
+let speakTok = 0, curAudio = null, playingBtn = null;
+const setPlaying = (btn,on) => { if (playingBtn && playingBtn !== btn) playingBtn.classList.remove('on'); playingBtn = on ? btn : null; if (btn) btn.classList.toggle('on', on); };
+function playData(r, btn){
+  try { if (curAudio) curAudio.pause(); } catch(e) {}
+  const a = new Audio('data:'+r.mime+';base64,'+r.data); curAudio = a;
+  a.playbackRate = Math.max(0.6, Math.min(1.3, M.settings.rate/0.9));
+  setPlaying(btn,true);
+  a.onended = a.onerror = () => setPlaying(btn,false);
+  a.play().catch(() => setPlaying(btn,false));
+}
+let voiceWarned = false;
+function webSpeak(text, btn, tok){
+  const ss = window.speechSynthesis;
+  if (!ss || typeof SpeechSynthesisUtterance === 'undefined') { if (!voiceWarned) { voiceWarned = true; toast('This device has no voice for Arabic. Record your own on a computer.'); } return; }
+  try {
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const vs = ss.getVoices();
+    const v = vs.find(v => /^ar[-_]MA/i.test(v.lang)) || vs.find(v => /^ar/i.test(v.lang));
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'ar-MA'; if (vs.length && !voiceWarned) { voiceWarned = true; toast('No Arabic voice found on this device, so sound may be missing.'); } }
+    u.rate = M.settings.rate;
+    setPlaying(btn,true);
+    u.onend = u.onerror = () => { if (tok === speakTok) setPlaying(btn,false); };
+    ss.speak(u);
+  } catch(e) { setPlaying(btn,false); }
+}
+async function speak(w, btn){
+  const tok = ++speakTok;
+  try { if (curAudio) curAudio.pause(); } catch(e) {}
+  try { if (tts) tts.stop(); } catch(e) {}
+  try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e) {}
+  const rec = await getRec(w.id);
+  if (tok !== speakTok) return;
+  if (rec) { playData(rec, btn); return; }
+  const text = w.a.replace(/[…؟?]/g,'').trim();
+  if (tts) {
+    setPlaying(btn,true);
+    try { await tts.speak(text, {language:'ar', rate: M.settings.rate}); if (tok === speakTok) setPlaying(btn,false); return; }
+    catch(e) {
+      if (tok !== speakTok) return;
+      setPlaying(btn,false);
+      const c = e && e.code;
+      if (c === 'rate_limited' || c === 'busy') { toast('Sound is busy. Try again in a moment.'); return; }
+      if (c === 'viewer_stopped') return;
+      if (c === 'not_granted') tts = null;
+    }
+  }
+  webSpeak(text, btn, tok);
+}
+
+/* ---------- Spaced repetition ---------- */
+function inDeck(w){ return ui.deck === 'all' || w.c === ui.deck; }
+function newLeft(){
+  const t = today();
+  if (M.newDay !== t) { M.newDay = t; M.newCount = 0; M.extra = 0; }
+  return Math.max(0, M.settings.newPerDay + (M.extra||0) - M.newCount);
+}
+function dueCards(){ const t = today(); return W.filter(w => inDeck(w) && P[w.id] && P[w.id].b > 0 && P[w.id].due <= t); }
+function buildQueue(){
+  const t = today();
+  const due = dueCards().sort((a,b) => P[a.id].due < P[b.id].due ? -1 : P[a.id].due > P[b.id].due ? 1 : P[a.id].b - P[b.id].b);
+  const fresh = W.filter(w => inDeck(w) && !(P[w.id] && P[w.id].b > 0)).slice(0, newLeft());
+  // weave new words in between reviews so a session never feels like a wall of new words
+  const out = []; let i = 0, j = 0;
+  while (i < due.length || j < fresh.length) {
+    if (i < due.length) out.push(due[i++].id);
+    if (i < due.length) out.push(due[i++].id);
+    if (j < fresh.length) out.push(fresh[j++].id);
+  }
+  queue = out; qi = 0; flipped = false; sessionTotal = out.length;
+}
+function nextBox(id, g){
+  const b = P[id] ? P[id].b : 0;
+  if (g === 1) return 1;
+  if (g === 2) return Math.min(6, b + 1);
+  return Math.min(6, b + 2);
+}
+const ivLabel = n => n === 0 ? 'today' : n === 1 ? '1 day' : n + ' days';
+function grade(g){
+  if (!flipped || qi >= queue.length) return;
+  const id = queue[qi], t = today();
+  const was = P[id] ? P[id].b : 0;
+  if (!was) { newLeft(); M.newCount++; }
+  const nb = nextBox(id, g);
+  const r = P[id] ? {...P[id]} : {b:0,n:0,l:0};
+  r.b = nb; r.n = (r.n||0) + 1; r.t = Date.now();
+  if (g === 1) { r.l = (r.l||0) + (was > 1 ? 1 : 0); r.due = t; }
+  else r.due = addDays(t, INT[nb]);
+  P[id] = r;
+  M.days[t] = (M.days[t]||0) + 1;
+  const ks = Object.keys(M.days).sort(); while (ks.length > 400) delete M.days[ks.shift()];
+  if (g === 1) { const at = Math.min(queue.length, qi + 4); queue.splice(at, 0, id); sessionTotal++; }
+  qi++; flipped = false;
+  syncCard(id);
+  renderLearn(true); renderHeader();
+}
+
+/* ---------- Rendering ---------- */
+function applySettings(){
+  $('sNew').value = String(M.settings.newPerDay);
+  $('sScript').value = M.settings.script;
+  $('sAuto').checked = !!M.settings.auto;
+  $('sRate').value = String(M.settings.rate);
+  $('rateV').textContent = '(' + Math.round(M.settings.rate*100) + '%)';
+}
+function streak(){
+  let d = today(), n = 0;
+  if (!M.days[d]) d = addDays(d,-1);
+  while (M.days[d]) { n++; d = addDays(d,-1); }
+  return n;
+}
+function renderHeader(){
+  $('streak').textContent = streak();
+  const t = today();
+  const due = W.filter(w => P[w.id] && P[w.id].b > 0 && P[w.id].due <= t).length;
+  const fresh = Math.min(newLeft(), W.filter(w => !(P[w.id] && P[w.id].b > 0)).length);
+  $('dueChip').textContent = due + fresh;
+}
+function renderDecks(){
+  const t = today();
+  const all = [['all','All words'], ...DECKS];
+  $('decks').innerHTML = all.map(([k,n]) => `<button data-d="${k}" aria-pressed="${ui.deck===k}">${esc(n)}</button>`).join('');
+  $('wcat').innerHTML = all.map(([k,n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  $('wcat').value = ui.wcat;
+}
+const lvlDots = (b, cls) => `<span class="${cls}" aria-label="Level ${b||0} of 6">${[1,2,3,4,5,6].map(i=>`<i class="${(b||0)>=i?'on':''}"></i>`).join('')}</span>`;
+function darijaHTML(w, big){
+  const s = M.settings.script;
+  return (s!=='ar' ? `<div class="lat">${esc(w.l)}</div>` : '') + (s!=='lat' ? `<div class="ar arw" lang="ar">${esc(w.a)}</div>` : '');
+}
+function renderCard(){
+  const box = $('card');
+  if (qi >= queue.length) return;
+  const w = BY[queue[qi]];
+  const p = P[w.id] || {};
+  const isNew = !(p.b > 0);
+  const meta = `<span class="cat">${esc(DN[w.c])}${isNew ? ' · new word' : ''}</span>${lvlDots(p.b,'lvl')}`;
+  const recBtn = micOff ? '' : `<button class="ghost rec" data-rec="${w.id}">${ICON_MIC} ${hasRec(w.id)?'Re-record':'Record your voice'}</button>`;
+  const play = id => `<button class="play" id="${id}" aria-label="Play pronunciation">${ICON_PLAY}</button>`;
+  const darija = `${darijaHTML(w)}`;
+  const eng = `<div class="en">${esc(w.e)}</div>${w.n?`<div class="note">${esc(w.n)}</div>`:''}`;
+  if (ui.mode === 'de') {
+    $('front').innerHTML = meta + darija + play('playF') + `<div class="hint">Tap the card to see the meaning</div>`;
+    $('back').innerHTML = meta + eng + `<div class="hint" style="margin-top:14px">${esc(w.l)} · <span class="ar" lang="ar">${esc(w.a)}</span></div>` + play('playB') + `<div class="small">${recBtn}</div>`;
+  } else {
+    $('front').innerHTML = meta + eng + `<div class="hint">How do you say this in Darija? Tap to check.</div>`;
+    $('back').innerHTML = meta + darija + play('playB') + `<div class="small">${recBtn}</div>`;
+  }
+  box.classList.toggle('flip', flipped);
+  box.setAttribute('aria-label', flipped ? 'Flashcard, answer side' : 'Flashcard, tap to flip');
+  [1,2,3].forEach(g => { const nb = nextBox(w.id,g); $('g'+g+'s').textContent = g===1 ? 'see again soon' : 'in ' + ivLabel(INT[nb]); });
+}
+function renderLearn(autoplay){
+  renderDecks();
+  $('m-de').setAttribute('aria-pressed', ui.mode==='de'); $('m-ed').setAttribute('aria-pressed', ui.mode==='ed');
+  const left = queue.length - qi;
+  const done = Math.max(0, sessionTotal - left);
+  $('barI').style.width = sessionTotal ? (done / sessionTotal * 100) + '%' : '100%';
+  if (left <= 0) {
+    $('study').hidden = true; $('done').hidden = false;
+    $('left').textContent = 'Nothing left in this deck today';
+    const t = today(), reviewed = M.days[t]||0;
+    const tom = addDays(t,1);
+    const dueTom = W.filter(w => inDeck(w) && P[w.id] && P[w.id].b > 0 && P[w.id].due <= tom).length;
+    const unseen = W.filter(w => inDeck(w) && !(P[w.id] && P[w.id].b > 0)).length;
+    $('doneT').textContent = reviewed ? 'Done for today' : 'Nothing to review here yet';
+    $('doneP').textContent = (reviewed ? `${reviewed} review${reviewed===1?'':'s'} today. ` : '') + `${dueTom} card${dueTom===1?'':'s'} come back tomorrow. ${unseen} word${unseen===1?'':'s'} in this deck you haven't started yet.`;
+    $('moreBtn').hidden = unseen === 0;
+    return;
+  }
+  $('study').hidden = false; $('done').hidden = true;
+  $('left').textContent = `${left} card${left===1?'':'s'} left`;
+  $('showBtn').hidden = flipped; $('grades').hidden = !flipped;
+  renderCard();
+  if (autoplay && M.settings.auto && ui.mode === 'de' && ui.view === 'learn') speak(BY[queue[qi]], $('playF'));
+}
+function renderWords(){
+  const q = ui.q.trim().toLowerCase();
+  const norm = s => s.toLowerCase();
+  const list = W.filter(w => (ui.wcat==='all' || w.c===ui.wcat) && (!q || norm(w.l).includes(q) || w.a.includes(ui.q.trim()) || norm(w.e).includes(q) || norm(w.n).includes(q)));
+  $('wcount').textContent = `${list.length} word${list.length===1?'':'s'}`;
+  $('wlist').innerHTML = list.map(w => {
+    const r = hasRec(w.id);
+    return `<li><div><div class="wtop"><span class="wl">${esc(w.l)}</span><span class="wa ar" lang="ar">${esc(w.a)}</span></div><div class="we">${esc(w.e)}${w.n?' · '+esc(w.n):''}</div>${lvlDots(P[w.id]&&P[w.id].b,'dots')}</div>
+    <div class="wbtn"><button class="ib p" data-play="${w.id}" aria-label="Play ${esc(w.l)}">${ICON_PLAY_S}</button>${micOff&&!r?'':`<button class="ib r${r?' has':''}" data-rec="${w.id}" aria-label="${r?'Re-record':'Record'} ${esc(w.l)}">${ICON_MIC}</button>`}${r?`<button class="ib" data-del="${w.id}" aria-label="Delete recording of ${esc(w.l)}">✕</button>`:''}</div></li>`;
+  }).join('');
+}
+function renderStats(){
+  const total = W.length;
+  const started = W.filter(w => P[w.id] && P[w.id].b > 0);
+  const learned = W.filter(w => P[w.id] && P[w.id].b >= 2).length;
+  const mastered = W.filter(w => P[w.id] && P[w.id].b >= 5).length;
+  const t = today();
+  $('statT').textContent = started.length ? `${learned} of ${total} words learned` : 'Your progress starts with the first card';
+  $('big').innerHTML = [[streak(),'day streak'],[learned,'words learned'],[mastered,'mastered'],[M.days[t]||0,'reviews today']]
+    .map(([n,l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  const days = []; for (let i=13;i>=0;i--) days.push(addDays(t,-i));
+  const max = Math.max(5, ...days.map(d => M.days[d]||0));
+  $('chart').innerHTML = days.map(d => { const n = M.days[d]||0; return `<div title="${d}: ${n}"><small>${n||''}</small><i class="${d===t?'t':''}" style="height:${n/max*100}%"></i></div>`; }).join('');
+  const wd = ['S','M','T','W','T','F','S'];
+  $('xl').innerHTML = days.map(d => { const [y,m,dd] = d.split('-').map(Number); return `<span>${d===t?'Today':wd[new Date(y,m-1,dd).getDay()]}</span>`; }).join('');
+  $('cats').innerHTML = DECKS.map(([k,n]) => {
+    const ws = W.filter(w => w.c===k);
+    const ms = ws.filter(w => P[w.id] && P[w.id].b >= 5).length;
+    const ls = ws.filter(w => P[w.id] && P[w.id].b >= 1 && P[w.id].b < 5).length;
+    return `<div class="cr"><span>${esc(n)}</span><span class="tr"><i class="m" style="width:${ms/ws.length*100}%"></i><i style="width:${ls/ws.length*100}%"></i></span><span>${ms+ls}/${ws.length}</span></div>`;
+  }).join('');
+}
+function renderKey(){
+  $('key').innerHTML = [['3','ع'],['7','ح'],['2','ء'],['q','ق'],['gh','غ'],['kh','خ'],['ch','ش'],['j','ج']]
+    .map(([l,a]) => `<div><b>${l}</b><span class="ar" lang="ar">${a}</span></div>`).join('');
+}
+function show(v){
+  ui.view = v;
+  ['learn','words','stats','set'].forEach(k => { $('v-'+k).hidden = k !== v; });
+  document.querySelectorAll('.tabs button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  $('main').scrollTop = 0;
+  if (v==='learn') renderLearn(false);
+  if (v==='words') renderWords();
+  if (v==='stats') renderStats();
+  if (v==='set') applySettings();
+}
+function renderAll(){ renderHeader(); show(ui.view); }
+
+/* ---------- Events ---------- */
+function flip(){ if (qi >= queue.length) return; flipped = !flipped; renderLearn(false); if (flipped && M.settings.auto && ui.mode==='ed') speak(BY[queue[qi]], $('playB')); }
+$('card').addEventListener('click', e => {
+  const pb = e.target.closest('.play'); if (pb) { e.stopPropagation(); speak(BY[queue[qi]], pb); return; }
+  const rb = e.target.closest('[data-rec]'); if (rb) { e.stopPropagation(); record(rb.dataset.rec, rb); return; }
+  flip();
+});
+$('showBtn').addEventListener('click', flip);
+[1,2,3].forEach(g => $('g'+g).addEventListener('click', () => grade(g)));
+$('decks').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; ui.deck = b.dataset.d; buildQueue(); renderLearn(true); b.scrollIntoView({inline:'nearest',block:'nearest'}); });
+$('m-de').addEventListener('click', () => { ui.mode='de'; flipped=false; renderLearn(true); });
+$('m-ed').addEventListener('click', () => { ui.mode='ed'; flipped=false; renderLearn(false); });
+$('moreBtn').addEventListener('click', () => { newLeft(); M.extra = (M.extra||0) + 5; syncMeta(); buildQueue(); renderLearn(true); renderHeader(); });
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); });
+$('q').addEventListener('input', e => { ui.q = e.target.value; renderWords(); });
+$('wcat').addEventListener('change', e => { ui.wcat = e.target.value; renderWords(); });
+$('wlist').addEventListener('click', e => {
+  const p = e.target.closest('[data-play]'); if (p) { speak(BY[p.dataset.play], p); return; }
+  const r = e.target.closest('[data-rec]'); if (r) { record(r.dataset.rec, r); return; }
+  const d = e.target.closest('[data-del]'); if (d) delRec(d.dataset.del);
+});
+const setChange = () => {
+  M.settings = {newPerDay: Number($('sNew').value), script: $('sScript').value, auto: $('sAuto').checked, rate: Number($('sRate').value)};
+  M.st = Date.now();
+  $('rateV').textContent = '(' + Math.round(M.settings.rate*100) + '%)';
+  syncMeta(); buildQueue(); renderHeader();
+};
+['sNew','sScript','sAuto'].forEach(id => $(id).addEventListener('change', setChange));
+$('sRate').addEventListener('change', setChange);
+$('sRate').addEventListener('input', () => { $('rateV').textContent = '(' + Math.round(Number($('sRate').value)*100) + '%)'; });
+$('resetBtn').addEventListener('click', () => { $('modal').hidden = false; $('noReset').focus(); });
+$('noReset').addEventListener('click', () => { $('modal').hidden = true; });
+$('okReset').addEventListener('click', () => {
+  const ids = Object.keys(P); P = {}; M.days = {}; M.newCount = 0; M.extra = 0; M.st = Date.now();
+  persistLocal();
+  if (D && merged) { for (const id of ids) put(D.metaRef.collection('progress').doc(id), {gone:true, t:Date.now()}); }
+  syncMeta(); $('modal').hidden = true; buildQueue(); renderAll(); toast('Progress reset. Your recordings are kept.');
+});
+document.addEventListener('keydown', e => {
+  if (ui.view !== 'learn' || e.target.matches('input,select,textarea') || !$('modal').hidden) return;
+  if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('button') && e.target !== $('card')) return; e.preventDefault(); flip(); }
+  else if (['1','2','3'].includes(e.key) && flipped) grade(Number(e.key));
+  else if (e.key.toLowerCase() === 'p' && qi < queue.length) speak(BY[queue[qi]], flipped ? $('playB') : $('playF'));
+});
+if (window.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch(e) {} }
+
+/* ---------- Start ---------- */
+function start(snap){
+  if (snap && typeof snap === 'object') {
+    if (['learn','words','stats','set'].includes(snap.view)) ui.view = snap.view;
+    if (snap.deck && (snap.deck==='all' || DN[snap.deck])) ui.deck = snap.deck;
+    if (snap.mode === 'ed') ui.mode = 'ed';
+    if (typeof snap.q === 'string') { ui.q = snap.q; $('q').value = snap.q; }
+    if (snap.wcat) ui.wcat = snap.wcat;
+  }
+  renderKey(); applySettings(); buildQueue(); renderAll();
+  connect();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({view:ui.view, deck:ui.deck, mode:ui.mode, q:ui.q, wcat:ui.wcat}));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+/* Offline support when hosted on your own site (not inside Claude) */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use)) {
+  try { navigator.serviceWorker.register('sw.js').catch(()=>{}); } catch(e) {}
+}
+}
+</script>
 </body>
 </html>
